@@ -1,8 +1,23 @@
 # The docs as CARLOS serves them (app api-docs in the tito account).
-# ti.to's front proxies /docs/api/* here. A page without its trailing
-# slash is redirected to it (the platform's folder rule), where its
-# index.html is served. Middleman skips files named with a leading
-# underscore, so this lives outside source/ and CI copies it in.
+# On CARLOS, ti.to's path map sends every /docs path here, with its full
+# path. A folder without its trailing slash is redirected to it (the
+# platform's folder rule), where its index.html is served; /docs/api
+# itself is served as it is, because a rule below names it. Middleman
+# skips files named with a leading underscore, so this lives outside
+# source/ and CI copies it in.
+#
+# The first matching rule applies. A file at the request path wins over a
+# rule unless the status ends in "!". The build has a docs/index.html stub,
+# so both rules for it need the "!", or /docs would serve the stub. /docs
+# also covers /docs/, since matching ignores a trailing slash.
 /                  /docs/api/                      302!
+/docs              https://help.tito.io/           302!
+/docs/index.html   https://help.tito.io/           302!
+# The v3 docs are gone; nginx sent /docs/api/v3* to the docs' home.
+/docs/api/v3/*     /docs/api                       302
 /docs/api          /docs/api/index.html            200
+# A missing page under /docs/api gets Slate's 404, not the help centre.
+/docs/api/*        /docs/api/404.html              404
+# Any other /docs path is the help centre's, as it was behind nginx.
+/docs/*            https://help.tito.io/           302
 /*                 /docs/api/404.html              404
